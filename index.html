@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dro-Background | AI</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #101827;
+  color: white;
+  text-align: center;
+  padding: 25px 15px;
+}
+
+header { padding: 20px 0; }
+
+h1 { color: #55d6be; font-size: 32px; }
+
+p { color: #cbd5e1; }
+
+.box {
+  max-width: 550px;
+  margin: 25px auto;
+  padding: 25px;
+  background: #1e293b;
+  border-radius: 18px;
+}
+
+button, .upload {
+  display: inline-block;
+  padding: 13px 20px;
+  margin: 10px 5px;
+  border: 0;
+  border-radius: 9px;
+  background: #55d6be;
+  color: #102030;
+  font-weight: bold;
+  cursor: pointer;
+  font-size: 15px;
+}
+
+button:disabled {
+  opacity: .5;
+  cursor: wait;
+}
+
+#preview {
+  max-width: 100%;
+  max-height: 350px;
+  margin-top: 20px;
+  border-radius: 10px;
+  background-color: white;
+  background-image:
+    linear-gradient(45deg,#ddd 25%,transparent 25%),
+    linear-gradient(-45deg,#ddd 25%,transparent 25%),
+    linear-gradient(45deg,transparent 75%,#ddd 75%),
+    linear-gradient(-45deg,transparent 75%,#ddd 75%);
+  background-size: 20px 20px;
+  background-position: 0 0,0 10px,10px -10px,-10px 0px;
+}
+
+#status { margin-top: 18px; color: #55d6be; }
+
+footer {
+  margin-top: 40px;
+  color: #94a3b8;
+  font-size: 13px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>Dro-Background</h1>
+<p>Supprimez automatiquement le fond de vos photos grâce à l'IA.</p>
+</header>
+
+<div class="box">
+
+<h2>Nettoyez vos photos</h2>
+
+<label class="upload">
+Choisir une photo
+<input type="file" id="file" accept="image/*" hidden>
+</label>
+
+<br>
+
+<img id="preview" alt="Aperçu de votre photo" hidden>
+
+<br>
+
+<button id="remove" disabled>
+Supprimer le background
+</button>
+
+<br>
+
+<button id="download" hidden>
+Télécharger l'image PNG
+</button>
+
+<p id="status">Importez une photo pour commencer.</p>
+
+</div>
+
+<footer>
+© 2026 Dro-Background — Tous droits réservés.
+</footer>
+
+<script type="module">
+import { removeBackground }
+from "https://esm.sh/@imgly/background-removal@1.5.5";
+
+const fileInput = document.getElementById("file");
+const preview = document.getElementById("preview");
+const removeBtn = document.getElementById("remove");
+const downloadBtn = document.getElementById("download");
+const status = document.getElementById("status");
+
+let selectedFile = null;
+let resultUrl = null;
+
+fileInput.addEventListener("change", () => {
+  selectedFile = fileInput.files[0];
+
+  if (!selectedFile) return;
+
+  preview.src = URL.createObjectURL(selectedFile);
+  preview.hidden = false;
+  removeBtn.disabled = false;
+  downloadBtn.hidden = true;
+
+  status.textContent = "Photo importée avec succès.";
+});
+
+removeBtn.addEventListener("click", async () => {
+  if (!selectedFile) return;
+
+  removeBtn.disabled = true;
+  downloadBtn.hidden = true;
+  status.textContent = "L'IA analyse votre photo... Patientez.";
+
+  try {
+    const result = await removeBackground(selectedFile, {
+      output: { format: "image/png" }
+    });
+
+    if (resultUrl) URL.revokeObjectURL(resultUrl);
+
+    resultUrl = URL.createObjectURL(result);
+    preview.src = resultUrl;
+
+    downloadBtn.hidden = false;
+    status.textContent = "Background supprimé avec succès !";
+
+  } catch (error) {
+    console.error(error);
+    status.textContent =
+      "Erreur. Vérifiez votre connexion Internet et réessayez.";
+  }
+
+  removeBtn.disabled = false;
+});
+
+downloadBtn.addEventListener("click", () => {
+  const link = document.createElement("a");
+  link.href = resultUrl;
+  link.download = "Dro-Background.png";
+  link.click();
+});
+</script>
+
+</body>
+</html>
